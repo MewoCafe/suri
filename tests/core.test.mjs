@@ -25,3 +25,9 @@ test('推送：时间窗不漏不重，签名有效，内容为空', async () =>
   const [h, b, g] = jwt(cfg, at).split('.'); assert(verify('sha256', Buffer.from(h + '.' + b), { key: createPublicKey({ key: await webcrypto.subtle.exportKey('jwk', k.publicKey), format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, Buffer.from(g, 'base64url')));
   let sent; await send(cfg, at, async (u, o) => (sent = o, { ok: true })); assert(!sent.body); await assert.rejects(send(cfg, at, async () => ({ ok: false, status: 410 })), /失效/);
 });
+test('周日添加周一的事，日程里立刻看得到，也不会被罚', () => {
+  const s = base(), sun = '2026-12-27', mon = '2026-12-21'; s.settled = '2026-12-26'; s.tasks[0].from = sun; s.tasks[0].days = [1];
+  eq(C.planOn(s, mon, sun).length, 1); eq(C.tasksOn(s, mon).length, 0); eq(C.settle(s, '2026-12-28', uid, T), []); eq(C.tasksOn(s, M).length, 1);
+  s.tasks[0].until = '2026-12-28'; eq(C.planOn(s, M, M).length, 0);
+  s.tasks.push({ id: 'o', title: '一次', days: [], date: '2027-01-08', time: '', from: M, until: '' }); eq(C.laterOnce(s, M).length, 1); eq(C.laterOnce(s, '2027-01-08').length, 0);
+});

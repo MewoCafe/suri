@@ -21,6 +21,10 @@ export const fresh = () => ({
 /* ---------- 每周必做 ---------- */
 export const tasksOn = (s, day) => s.tasks.filter(t => t.from <= day && (!t.until || day < t.until) && (t.date ? t.date === day : t.days.includes(wd(day))))
   .sort((a, b) => order(s, a) - order(s, b));
+// 日程页看的是“每周安排”：本周那天已经过去、下周才开始的事也要列出来
+export const planOn = (s, day, today) => s.tasks.filter(t => t.date ? t.date === day && (!t.until || day < t.until) : t.days.includes(wd(day)) && (!t.until || today < t.until || (t.from <= day && day < t.until)))
+  .sort((a, b) => order(s, a) - order(s, b));
+export const laterOnce = (s, today) => s.tasks.filter(t => t.date && !t.until && t.date > addDays(monday(today), 6)).sort((a, b) => a.date < b.date ? -1 : 1);
 const mins = t => t ? +t.slice(0, 2) * 60 + +t.slice(3) : 0;
 const order = (s, t) => t.time ? (mins(t.time) - (s.set.start || 0) * 60 + 1440) % 1440 : 9999;
 export const isDone = (s, day, id) => !!s.done[day]?.[id];

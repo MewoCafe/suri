@@ -34,8 +34,8 @@ const win = (title, body, more = '') => `<section class="window"><header><i></i>
 const uses = title => C.matchItems(S, title).map(i => `<span class="tag">−${i.per}${esc(i.unit)} ${esc(i.name)}</span>`).join('');
 const head = (en, sub, right = '') => `<header class="top"><div><p class="script">${en}</p><p class="sub">${sub}</p></div>${right}</header>`;
 function taskRow(t, day) {
-  const d = C.isDone(S, day, t.id), now = day === today(), miss = day < today() && !d && !S.rest[day];
-  return `<li class="task ${d ? 'done' : ''}">${now ? `<button class="tick" data-act="tick" ${id(t.id)} aria-pressed="${d}" aria-label="${d ? '取消完成' : '完成'}：${esc(t.title)}">${icon('check')}</button>` : `<span class="tick ${miss ? 'miss' : ''}" aria-label="${d ? '已完成' : miss ? '没做' : '未到'}">${d ? icon('check') : miss ? icon('close') : ''}</span>`}<button class="tb" data-act="editTask" ${id(t.id)}><b>${esc(t.title)}</b><span>${t.time ? t.time + (t.remind ? ' 提醒' : '') : '随时'} · +${t.pts}${t.fine ? ` / 漏了 −${t.fine}` : ''}</span>${uses(t.title)}</button></li>`;
+  const d = C.isDone(S, day, t.id), now = day === today(), soon = !t.date && t.from > day, miss = day < today() && !d && !S.rest[day] && !soon;
+  return `<li class="task ${d ? 'done' : ''}">${now ? `<button class="tick" data-act="tick" ${id(t.id)} aria-pressed="${d}" aria-label="${d ? '取消完成' : '完成'}：${esc(t.title)}">${icon('check')}</button>` : `<span class="tick ${miss ? 'miss' : ''}" aria-label="${d ? '已完成' : miss ? '没做' : soon ? '下周开始' : '未到'}">${d ? icon('check') : miss ? icon('close') : ''}</span>`}<button class="tb" data-act="editTask" ${id(t.id)}><b>${esc(t.title)}</b><span>${soon ? '下周开始 · ' : ''}${t.time ? t.time + (t.remind ? ' 提醒' : '') : '随时'} · +${t.pts}${t.fine ? ` / 漏了 −${t.fine}` : ''}</span>${uses(t.title)}</button></li>`;
 }
 const weekDots = () => { const t = today(), m = C.monday(t); return `<div class="dots">${[1, 2, 3, 4, 5, 6, 7].map(i => { const d = C.addDays(m, i - 1), p = d < t && S.hist[d] ? { total: S.hist[d].t, done: S.hist[d].d } : C.progress(S, d), r = S.rest[d], v = p.total ? p.done / p.total : 0; return `<button data-act="wd" data-v="${i}" class="${d === t ? 'now' : ''}" aria-label="星期${W[i]}，${r ? '休息' : `完成 ${p.done}/${p.total}`}"><i style="--v:${v}">${r ? '休' : v === 1 ? icon('check') : ''}</i>${W[i]}</button>`; }).join('')}</div>`; };
 const expiry = n => n < 0 ? `过期 ${-n} 天` : n === 0 ? '今天到期' : `剩 ${n} 天`;
@@ -53,9 +53,10 @@ function todayView() {
 }
 const toStart = d => { const x = C.toDate(d); x.setHours(S.set.start || 0, 0, 0, 0); return x; };
 function weekView() {
-  const t = today(), w = ui.wd || C.wd(t), d = C.addDays(C.monday(t), w - 1), l = C.tasksOn(S, d);
+  const t = today(), w = ui.wd || C.wd(t), d = C.addDays(C.monday(t), w - 1), l = C.planOn(S, d, t), later = C.laterOnce(S, t);
   return head(EN[w], md(d) + (d === t ? '　今天' : ''), `<button class="rb solid" data-act="newTask" aria-label="添加必做的事">${icon('plus')}</button>`)
   + `<section class="folder"><div class="tabs" role="tablist">${[1, 2, 3, 4, 5, 6, 7].map(i => `<button role="tab" aria-selected="${i === w}" aria-label="星期${W[i]}" data-act="wd" data-v="${i}">${W[i]}</button>`).join('')}</div>${l.length ? `<ul>${l.map(x => taskRow(x, d)).join('')}</ul>` : `<div class="empty">${butterfly}<p>星期${W[w]}还是空的</p>${btn('newTask', '添加一件', 'btn sm')}</div>`}<footer><span>${l.length} 件，做完共 +${l.reduce((a, x) => a + x.pts, 0)} 分</span></footer></section>`
+  + (later.length ? `<section class="card"><h3>之后只做一次的</h3>${later.map(x => `<button class="line" data-act="editTask" ${id(x.id)}><span>${esc(x.title)}</span><em>${md(x.date)}</em></button>`).join('')}</section>` : '')
   + `<p class="hint c">每周按星期循环。点一件事可以修改，只有当天能打勾。</p>`;
 }
 const seg = (k, o) => `<div class="seg">${o.map(([v, l]) => `<button data-act="${k}" data-v="${v}" aria-pressed="${ui[k] === v}">${l}</button>`).join('')}</div>`;
